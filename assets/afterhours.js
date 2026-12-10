@@ -469,6 +469,9 @@ export function analyze(text) {
     return o && o.claimed > MONTH_CAP ? o : null;
   }
 
+  const mo = findings.find((f) => f.code === "month_over");
+  if (mo) mo.data.months = overMonths.size;
+
   const counts = { high: 0, med: 0, low: 0 };
   for (const f of findings) counts[f.severity]++;
 
@@ -518,8 +521,16 @@ export function analyze(text) {
   const order = { high: 0, med: 1, low: 2 };
   findings.sort((a, b) => order[a.severity] - order[b.severity]);
 
+  const monthOverRows = rows
+    .filter((r) => {
+      const c = classifyRow(r);
+      const o = monthAgg.get(`${low(r.nameRaw)}|${monthKey(c.date)}`);
+      return !!(o && o.claimed > MONTH_CAP);
+    })
+    .map((r) => r.i);
+
   return {
-    ok: true, score, grade: gradeOf(score),
+    ok: true, score, grade: gradeOf(score), monthOverRows,
     band: bandOf(score, stats.overOpen > 0 || stats.orderAfter > 0),
     axes, applicable, findings, rows, rowScore, stats, ruleDate: RULE_DATE, version: VERSION,
   };

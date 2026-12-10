@@ -97,7 +97,7 @@ const T = {
       claim_missing: { title: (d) => `인정시간이 빈 행 ${NF.format(d.n)}건`, text: (d) => `“${d.sample || "—"}” — 산식으로는 ${NF.format(d.v)}시간입니다. 신고 시간을 적거나, 인정하지 않았다면 0을 적으세요.` },
       claim_mismatch: { title: (d) => `신고 인정시간이 산식과 다른 행 ${NF.format(d.n)}건`, text: (d) => `“${d.sample || "—"}” — 실근무 ${NF.format(d.worked)}시간에서 ${d.kind === "weekday" ? "평일 1시간을 빼면" : "휴일이라 빼지 않으면"} ${NF.format(d.calc)}시간인데 ${NF.format(d.claim)}시간으로 적혔습니다.` },
       day_overlap: { title: (d) => `같은 사람의 두 근무가 시간상 겹치는 행 ${NF.format(d.n)}건`, text: (d) => `“${d.sample || "—"}” — 한 사람이 같은 시간에 두 번 일할 수 없습니다. 시각과 근무명령을 확인하세요.` },
-      month_over: { title: (d) => `그 달 인정시간이 57시간을 넘은 사람 ${NF.format(d.n)}명`, text: (d) => `“${d.sample || "—"}” — ${d.month}에 ${NF.format(d.v)}시간입니다. 예외 사유가 없으면 57시간까지만 지급됩니다.` },
+      month_over: { title: (d) => `그 달 인정시간이 57시간을 넘은 사람·달 ${NF.format(d.months || d.n)}건`, text: (d) => `“${d.sample || "—"}” — ${d.month}에 ${NF.format(d.v)}시간입니다. 예외 사유가 없으면 57시간까지만 지급됩니다.` },
       kind_missing: { title: (d) => `구분이 비어 요일로 정한 행 ${NF.format(d.n)}건`, text: (d) => `“${d.sample || "—"}” — 평일이면 1시간을 빼고, 토요일·공휴일이면 빼지 않습니다. 구분을 적어 두세요.` },
       kind_wrong: { title: (d) => `구분이 요일과 어긋난 행 ${NF.format(d.n)}건`, text: (d) => `“${d.sample || "—"}” — 주말인데 평일로 적혀 1시간이 빠졌거나, 그 반대일 수 있습니다.` },
       holiday_no_reason: { title: (d) => `휴일 근무인데 사유가 빈 행 ${NF.format(d.n)}건`, text: (d) => `“${d.sample || "—"}” — 휴일 근무는 사유가 더 분명해야 합니다.` },
@@ -170,7 +170,7 @@ const T = {
       claim_missing: { title: (d) => `${NF.format(d.n)} rows with no credited hours`, text: (d) => `“${d.sample || "—"}” — the formula gives ${NF.format(d.v)} hours. Write the credit, or 0 where none was granted.` },
       claim_mismatch: { title: (d) => `${NF.format(d.n)} rows differ from the formula`, text: (d) => `“${d.sample || "—"}” — ${NF.format(d.worked)} hours worked gives ${NF.format(d.calc)} after ${d.kind === "weekday" ? "deducting an hour on a weekday" : "no deduction on a rest day"}, but ${NF.format(d.claim)} was written.` },
       day_overlap: { title: (d) => `${NF.format(d.n)} rows overlap another entry of the same person`, text: (d) => `“${d.sample || "—"}” — one person cannot work two entries at once. Check the times and the orders.` },
-      month_over: { title: (d) => `${NF.format(d.n)} people pass 57 hours in a month`, text: (d) => `“${d.sample || "—"}” — ${NF.format(d.v)} hours in ${d.month}. Without an exception only 57 hours can be paid.` },
+      month_over: { title: (d) => `${NF.format(d.months || d.n)} person-months pass 57 hours`, text: (d) => `“${d.sample || "—"}” — ${NF.format(d.v)} hours in ${d.month}. Without an exception only 57 hours can be paid.` },
       kind_missing: { title: (d) => `${NF.format(d.n)} rows had the day kind taken from the weekday`, text: (d) => `“${d.sample || "—"}” — a weekday loses an hour, a Saturday or holiday loses none. Write the kind.` },
       kind_wrong: { title: (d) => `${NF.format(d.n)} rows disagree with the weekday`, text: (d) => `“${d.sample || "—"}” — a weekend marked as a weekday drops an hour, or the reverse.` },
       holiday_no_reason: { title: (d) => `${NF.format(d.n)} holiday rows have no reason`, text: (d) => `“${d.sample || "—"}” — work on a rest day needs a clearer reason.` },
@@ -396,7 +396,8 @@ function renderTable(r) {
   }
   for (const row of rows) {
     const c = classifyRow(row);
-    const verdict = rowVerdict(row);
+    let verdict = rowVerdict(row);
+    if (verdict === "ontime" && state.monthOverRows && state.monthOverRows.includes(row.i)) verdict = "month";
     const cells = [
       [`${clip(row.nameRaw || "—", 10)} · ${fmtDate(c.date).slice(5)}`, ""],
       [hr(c.worked), ""],
